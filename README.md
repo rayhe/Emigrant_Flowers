@@ -2,6 +2,8 @@
 
 A photographic field guide to the wildflowers of the Emigrant Wilderness (Stanislaus National Forest, Sierra Nevada, CA), gathered along the **Big Sam 50-Miler** loop: Kennedy Meadows → Relief Reservoir → Buck & Emigrant Lakes → Brown Bear Pass → return.
 
+Photographs by **Brent Brown**.
+
 **[View the site](https://ryeruva.github.io/Emigrant_Flowers/)**
 
 ## What's here
