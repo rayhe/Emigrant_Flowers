@@ -1,9 +1,33 @@
 let DATA = [];
 let FLOWERS = [];
 let activeZone = 'all';
+let activeConf = 'all';
 let activeQuery = '';
 
 const ZONE_LABEL = { Z1: 'Z1 · Montane forest', Z2: 'Z2 · Subalpine', Z3: 'Z3 · Alpine' };
+
+// Collapse "High (genus)" etc. into a 5-step confidence tier for badges/filtering.
+function confTier(conf) {
+  if (!conf) return 'Medium';
+  if (conf.startsWith('High')) return 'High';
+  if (conf.startsWith('Medium-High')) return 'Medium-High';
+  if (conf.startsWith('Medium')) return 'Medium';
+  if (conf.startsWith('Low-Medium')) return 'Low-Medium';
+  if (conf.startsWith('Low')) return 'Low';
+  return 'Medium';
+}
+const CONF_ORDER = ['High', 'Medium-High', 'Medium', 'Low-Medium', 'Low'];
+
+// Best-effort clean scientific name for an external search link:
+// take the first name before " or "/" (probable)"/parentheses, keep binomial.
+function cleanSciName(sci) {
+  if (!sci) return '';
+  return sci.split(/ or | \(| \/ /)[0].replace(/\bcf\.\s*/g, '').trim();
+}
+function learnMoreUrl(d) {
+  const q = encodeURIComponent(cleanSciName(d.scientific) || d.common);
+  return `https://www.inaturalist.org/taxa/search?q=${q}`;
+}
 
 fetch('data.json')
   .then(r => r.json())
@@ -31,6 +55,7 @@ function initStats() {
 
 function matchesFilters(d) {
   if (activeZone !== 'all' && d.zone !== activeZone) return false;
+  if (activeConf !== 'all' && confTier(d.confidence) !== activeConf) return false;
   if (activeQuery) {
     const hay = `${d.common} ${d.scientific} ${d.family} ${d.notes}`.toLowerCase();
     if (!hay.includes(activeQuery)) return false;
@@ -44,16 +69,20 @@ function renderGallery() {
   document.getElementById('result-count').textContent =
     `Showing ${list.length} of ${FLOWERS.length} photos`;
 
-  grid.innerHTML = list.map(d => `
+  grid.innerHTML = list.map(d => {
+    const tier = confTier(d.confidence);
+    return `
     <div class="tile" data-photo="${d.photo}">
       <span class="tile-zone-dot ${d.zone}"></span>
       <img src="images/thumb/${d.photo}.jpg" loading="lazy" alt="${d.common}">
+      <span class="conf-pill conf-${tier.replace(/\s/g,'')}">${tier}</span>
       <div class="tile-caption">
         <span class="common">${d.common}</span>
         <span class="sci">${d.scientific}</span>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   grid.querySelectorAll('.tile').forEach(tile => {
     tile.addEventListener('click', () => openModal(tile.dataset.photo));
@@ -73,6 +102,14 @@ function initControls() {
       renderGallery();
     });
   });
+  document.querySelectorAll('#conf-filters .chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#conf-filters .chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      activeConf = chip.dataset.conf;
+      renderGallery();
+    });
+  });
 }
 
 function openModal(photoId) {
@@ -86,10 +123,17 @@ function openModal(photoId) {
   zoneBadge.textContent = ZONE_LABEL[d.zone] || '';
   zoneBadge.className = 'zone-badge ' + d.zone;
   document.getElementById('modal-family').textContent = d.family;
-  document.getElementById('modal-confidence').textContent = `${d.confidence} confidence`;
   document.getElementById('modal-elev').textContent = d.elev_ft ? `${d.elev_ft.toLocaleString()} ft elevation` : '';
   document.getElementById('modal-notes').textContent = d.notes || '';
   document.getElementById('modal-coords').textContent = `${d.photo} · ${d.lat?.toFixed(5)}, ${d.lon?.toFixed(5)}`;
+
+  const tier = confTier(d.confidence);
+  const confBadge = document.getElementById('modal-confidence');
+  confBadge.textContent = `${d.confidence} confidence`;
+  confBadge.className = 'conf-badge conf-' + tier.replace(/\s/g, '');
+
+  const learnLink = document.getElementById('modal-learn-more');
+  learnLink.href = learnMoreUrl(d);
   document.getElementById('modal-overlay').classList.add('open');
   document.getElementById('modal-overlay').setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
@@ -128,11 +172,13 @@ function initMap() {
     }).addTo(map);
     bounds.push([d.lat, d.lon]);
 
+    const tier = confTier(d.confidence);
     marker.bindPopup(`
       <img src="images/thumb/${d.photo}.jpg" alt="${d.common}" data-photo="${d.photo}">
       <span class="popup-common">${d.common}</span>
       <span class="popup-sci">${d.scientific}</span><br>
-      <small>${d.elev_ft ? d.elev_ft.toLocaleString() + ' ft' : ''}</small>
+      <small>${d.elev_ft ? d.elev_ft.toLocaleString() + ' ft' : ''} &middot;
+      <span class="popup-conf conf-${tier.replace(/\s/g,'')}">${tier} confidence</span></small>
     `);
     marker.on('popupopen', () => {
       const img = document.querySelector(`.leaflet-popup-content img[data-photo="${d.photo}"]`);

@@ -45,6 +45,17 @@
           <button class="chip" data-zone="Z3">Z3 &middot; Alpine</button>
         </div>
       </div>
+      <div class="controls controls-secondary">
+        <span class="controls-label">ID confidence:</span>
+        <div class="filter-group" id="conf-filters">
+          <button class="chip active" data-conf="all">All</button>
+          <button class="chip" data-conf="High">High</button>
+          <button class="chip" data-conf="Medium-High">Medium&ndash;High</button>
+          <button class="chip" data-conf="Medium">Medium</button>
+          <button class="chip" data-conf="Low-Medium">Low&ndash;Medium</button>
+          <button class="chip" data-conf="Low">Low</button>
+        </div>
+      </div>
 
       <p class="result-count" id="result-count"></p>
       <div class="masonry" id="masonry"><!-- filled by JS --></div>
@@ -99,15 +110,18 @@
       <img id="modal-img" src="" alt="">
     </div>
     <div class="modal-body">
-      <span class="zone-badge" id="modal-zone"></span>
+      <div class="badge-row">
+        <span class="zone-badge" id="modal-zone"></span>
+        <span class="conf-badge" id="modal-confidence"></span>
+      </div>
       <h3 id="modal-common"></h3>
       <p class="sci" id="modal-sci"></p>
       <div class="modal-meta">
         <span id="modal-family"></span>
-        <span id="modal-confidence"></span>
         <span id="modal-elev"></span>
       </div>
       <p class="modal-notes" id="modal-notes"></p>
+      <a class="learn-more" id="modal-learn-more" target="_blank" rel="noopener">Learn more on iNaturalist &rarr;</a>
       <p class="modal-coords" id="modal-coords"></p>
     </div>
   </div>
