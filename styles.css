@@ -184,11 +184,10 @@ a { color: var(--forest-700); }
   padding: 0.9rem 0.8rem 0.7rem;
   background: linear-gradient(180deg, rgba(20,30,15,0) 0%, rgba(15,25,12,0.82) 90%);
   color: #fff;
-  opacity: 0;
-  transform: translateY(6px);
+  opacity: 1;
+  transform: translateY(0);
   transition: opacity 0.2s, transform 0.2s;
 }
-.tile:hover .tile-caption { opacity: 1; transform: translateY(0); }
 .tile-caption .common { font-family: 'Fraunces', serif; font-size: 0.98rem; font-weight: 600; display: block; }
 .tile-caption .sci { font-size: 0.78rem; font-style: italic; color: #d8e4d3; }
 .tile-zone-dot {
@@ -213,15 +212,10 @@ a { color: var(--forest-700); }
   padding: 0.2rem 0.5rem;
   border-radius: 999px;
   color: #fff;
-  opacity: 0;
-  transform: translateY(-4px);
+  opacity: 1;
+  transform: translateY(0);
   transition: opacity 0.2s, transform 0.2s;
 }
-.tile:hover .conf-pill,
-.tile:focus-within .conf-pill { opacity: 1; transform: translateY(0); }
-/* Low-confidence tiles always show their pill, hover or not */
-.conf-pill.conf-Low,
-.conf-pill.conf-LowMedium { opacity: 1; transform: translateY(0); }
 
 .conf-High, .conf-badge.conf-High { background: var(--confHigh); }
 .conf-MediumHigh, .conf-badge.conf-MediumHigh { background: var(--confMediumHigh); }
