@@ -1,0 +1,146 @@
+let DATA = [];
+let FLOWERS = [];
+let activeZone = 'all';
+let activeQuery = '';
+
+const ZONE_LABEL = { Z1: 'Z1 · Montane forest', Z2: 'Z2 · Subalpine', Z3: 'Z3 · Alpine' };
+
+fetch('data.json')
+  .then(r => r.json())
+  .then(data => {
+    DATA = data;
+    FLOWERS = data.filter(d => d.is_flower);
+    initStats();
+    renderGallery();
+    initMap();
+    initControls();
+  });
+
+function initStats() {
+  const families = new Set(FLOWERS.map(d => d.family)).size;
+  const taxa = new Set(FLOWERS.map(d => d.scientific)).size;
+  document.getElementById('stat-row').innerHTML = `
+    <div class="stat"><span class="num">${FLOWERS.length}</span><span class="label">Photos</span></div>
+    <div class="stat"><span class="num">${taxa}</span><span class="label">Species / taxa</span></div>
+    <div class="stat"><span class="num">${families}</span><span class="label">Families</span></div>
+    <div class="stat"><span class="num">3,400</span><span class="label">Ft of climbing</span></div>
+  `;
+  document.getElementById('about-count').textContent = `${DATA.length} (${FLOWERS.length} flowers/plants)`;
+  document.getElementById('about-taxa').textContent = taxa;
+}
+
+function matchesFilters(d) {
+  if (activeZone !== 'all' && d.zone !== activeZone) return false;
+  if (activeQuery) {
+    const hay = `${d.common} ${d.scientific} ${d.family} ${d.notes}`.toLowerCase();
+    if (!hay.includes(activeQuery)) return false;
+  }
+  return true;
+}
+
+function renderGallery() {
+  const list = FLOWERS.filter(matchesFilters);
+  const grid = document.getElementById('masonry');
+  document.getElementById('result-count').textContent =
+    `Showing ${list.length} of ${FLOWERS.length} photos`;
+
+  grid.innerHTML = list.map(d => `
+    <div class="tile" data-photo="${d.photo}">
+      <span class="tile-zone-dot ${d.zone}"></span>
+      <img src="images/thumb/${d.photo}.jpg" loading="lazy" alt="${d.common}">
+      <div class="tile-caption">
+        <span class="common">${d.common}</span>
+        <span class="sci">${d.scientific}</span>
+      </div>
+    </div>
+  `).join('');
+
+  grid.querySelectorAll('.tile').forEach(tile => {
+    tile.addEventListener('click', () => openModal(tile.dataset.photo));
+  });
+}
+
+function initControls() {
+  document.getElementById('search-box').addEventListener('input', (e) => {
+    activeQuery = e.target.value.trim().toLowerCase();
+    renderGallery();
+  });
+  document.querySelectorAll('#zone-filters .chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#zone-filters .chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      activeZone = chip.dataset.zone;
+      renderGallery();
+    });
+  });
+}
+
+function openModal(photoId) {
+  const d = FLOWERS.find(x => x.photo === photoId);
+  if (!d) return;
+  document.getElementById('modal-img').src = `images/full/${d.photo}.jpg`;
+  document.getElementById('modal-img').alt = d.common;
+  document.getElementById('modal-common').textContent = d.common;
+  document.getElementById('modal-sci').textContent = d.scientific;
+  const zoneBadge = document.getElementById('modal-zone');
+  zoneBadge.textContent = ZONE_LABEL[d.zone] || '';
+  zoneBadge.className = 'zone-badge ' + d.zone;
+  document.getElementById('modal-family').textContent = d.family;
+  document.getElementById('modal-confidence').textContent = `${d.confidence} confidence`;
+  document.getElementById('modal-elev').textContent = d.elev_ft ? `${d.elev_ft.toLocaleString()} ft elevation` : '';
+  document.getElementById('modal-notes').textContent = d.notes || '';
+  document.getElementById('modal-coords').textContent = `${d.photo} · ${d.lat?.toFixed(5)}, ${d.lon?.toFixed(5)}`;
+  document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('modal-overlay').setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.getElementById('modal-overlay').setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('modal-close').addEventListener('click', closeModal);
+document.getElementById('modal-overlay').addEventListener('click', (e) => {
+  if (e.target.id === 'modal-overlay') closeModal();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+function initMap() {
+  const map = L.map('leaflet-map', { scrollWheelZoom: false });
+  L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    attribution: 'Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap (CC-BY-SA)',
+    maxZoom: 17
+  }).addTo(map);
+
+  const zoneColor = { Z1: '#4c8a5a', Z2: '#3d7fa6', Z3: '#c07a2e' };
+  const bounds = [];
+
+  FLOWERS.forEach(d => {
+    if (d.lat == null || d.lon == null) return;
+    const marker = L.circleMarker([d.lat, d.lon], {
+      radius: 7,
+      color: '#fff',
+      weight: 1.5,
+      fillColor: zoneColor[d.zone] || '#888',
+      fillOpacity: 0.9
+    }).addTo(map);
+    bounds.push([d.lat, d.lon]);
+
+    marker.bindPopup(`
+      <img src="images/thumb/${d.photo}.jpg" alt="${d.common}" data-photo="${d.photo}">
+      <span class="popup-common">${d.common}</span>
+      <span class="popup-sci">${d.scientific}</span><br>
+      <small>${d.elev_ft ? d.elev_ft.toLocaleString() + ' ft' : ''}</small>
+    `);
+    marker.on('popupopen', () => {
+      const img = document.querySelector(`.leaflet-popup-content img[data-photo="${d.photo}"]`);
+      if (img) img.addEventListener('click', () => openModal(d.photo));
+    });
+  });
+
+  if (bounds.length) map.fitBounds(bounds, { padding: [30, 30] });
+  map.on('focus', () => map.scrollWheelZoom.enable());
+  map.on('blur', () => map.scrollWheelZoom.disable());
+}

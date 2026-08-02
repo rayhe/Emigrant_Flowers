@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flowers of the Emigrant Wilderness</title>
+<meta name="description" content="A photographic field guide to the wildflowers of the Emigrant Wilderness, Sierra Nevada — Big Sam 50-Miler loop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌸</text></svg>">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <p class="eyebrow">Stanislaus National Forest &middot; Tuolumne County, CA</p>
+    <h1>Flowers of the<br>Emigrant Wilderness</h1>
+    <p class="lede">A photographic field guide from the <strong>Big Sam 50&#8209;Miler</strong> &mdash;
+      Kennedy Meadows &rarr; Relief Reservoir &rarr; Buck &amp; Emigrant Lakes &rarr; Brown Bear Pass &rarr; return.</p>
+    <div class="stat-row" id="stat-row"><!-- filled by JS --></div>
+    <nav class="site-nav">
+      <a href="#gallery">Gallery</a>
+      <a href="#map">Trail Map</a>
+      <a href="#about">About</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section id="gallery" class="section">
+    <div class="section-inner">
+      <h2>The Collection</h2>
+      <p class="section-sub">Tap any photo for full details — species, family, elevation, and field notes.</p>
+
+      <div class="controls">
+        <input type="search" id="search-box" placeholder="Search by name, family, or notes&hellip;">
+        <div class="filter-group" id="zone-filters">
+          <button class="chip active" data-zone="all">All zones</button>
+          <button class="chip" data-zone="Z1">Z1 &middot; Montane forest</button>
+          <button class="chip" data-zone="Z2">Z2 &middot; Subalpine</button>
+          <button class="chip" data-zone="Z3">Z3 &middot; Alpine</button>
+        </div>
+      </div>
+
+      <p class="result-count" id="result-count"></p>
+      <div class="masonry" id="masonry"><!-- filled by JS --></div>
+    </div>
+  </section>
+
+  <section id="map" class="section alt">
+    <div class="section-inner">
+      <h2>Where They Grow</h2>
+      <p class="section-sub">Every marker is a real GPS location from the photo's EXIF data, colored by elevation zone. Click one to see what was blooming there.</p>
+      <div id="leaflet-map"></div>
+      <div class="map-legend">
+        <span><i class="dot z1"></i> Z1 &middot; Montane forest &amp; trailhead (~6,300&ndash;7,500 ft)</span>
+        <span><i class="dot z2"></i> Z2 &middot; Subalpine lakes &amp; meadows (~8,000&ndash;9,000 ft)</span>
+        <span><i class="dot z3"></i> Z3 &middot; High / alpine&ndash;volcanic (~9,000&ndash;9,700 ft)</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="section">
+    <div class="section-inner about-grid">
+      <div>
+        <h2>About This Guide</h2>
+        <p>This catalog compiles wildflowers, shrubs, and a few other conspicuous organisms photographed along the Big Sam 50&#8209;Miler loop across two trips. Species were identified from field photographs using the PlantNet API cross&#8209;checked by eye, and grouped by elevation zone using each photo's actual GPS altitude.</p>
+        <p>The Emigrant Wilderness is less botanically surveyed than neighboring Yosemite, with no dedicated published wildflower flora &mdash; so a careful, photo&#8209;anchored catalog like this has real reference value. Confidence ratings reflect how certain each identification is: <strong>High</strong> means diagnostic features were clear; <strong>Medium</strong> means the genus is secure but the species is inferred; <strong>Low</strong> is tentative.</p>
+        <p class="safety"><strong>Safety note:</strong> red elderberry (<em>Sambucus racemosa</em>) is not safe raw, corn lily (<em>Veratrum californicum</em>) is highly toxic, and wolf lichen (<em>Letharia vulpina</em>) is poisonous. This guide is for identification and appreciation, not foraging.</p>
+      </div>
+      <div class="route-card">
+        <h3>The Route</h3>
+        <dl>
+          <dt>Loop distance</dt><dd>50+ trail miles</dd>
+          <dt>Elevation range</dt><dd>~6,300 ft &ndash; ~9,700 ft</dd>
+          <dt>High point</dt><dd>Brown Bear Pass, 9,700 ft</dd>
+          <dt>Photographs cataloged</dt><dd id="about-count">&ndash;</dd>
+          <dt>Unique taxa</dt><dd id="about-taxa">&ndash;</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p>Built from field photographs &amp; the <em>Flowers of the Emigrant Wilderness</em> field guide. Not a substitute for a regional flora.</p>
+</footer>
+
+<!-- Modal -->
+<div id="modal-overlay" class="modal-overlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true">
+    <button class="modal-close" id="modal-close" aria-label="Close">&times;</button>
+    <div class="modal-img-wrap">
+      <img id="modal-img" src="" alt="">
+    </div>
+    <div class="modal-body">
+      <span class="zone-badge" id="modal-zone"></span>
+      <h3 id="modal-common"></h3>
+      <p class="sci" id="modal-sci"></p>
+      <div class="modal-meta">
+        <span id="modal-family"></span>
+        <span id="modal-confidence"></span>
+        <span id="modal-elev"></span>
+      </div>
+      <p class="modal-notes" id="modal-notes"></p>
+      <p class="modal-coords" id="modal-coords"></p>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
