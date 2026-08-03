@@ -3,6 +3,8 @@ let FLOWERS = [];
 let activeZone = 'all';
 let activeConf = 'all';
 let activeQuery = '';
+const BATCH_SIZE = 40;
+let visibleCount = BATCH_SIZE;
 
 const ZONE_LABEL = { Z1: 'Z1 · Montane forest', Z2: 'Z2 · Subalpine', Z3: 'Z3 · Alpine' };
 
@@ -66,10 +68,11 @@ function matchesFilters(d) {
 function renderGallery() {
   const list = FLOWERS.filter(matchesFilters);
   const grid = document.getElementById('masonry');
+  const showing = list.slice(0, visibleCount);
   document.getElementById('result-count').textContent =
-    `Showing ${list.length} of ${FLOWERS.length} photos`;
+    `Showing ${showing.length} of ${list.length} photos`;
 
-  grid.innerHTML = list.map(d => {
+  grid.innerHTML = showing.map(d => {
     const tier = confTier(d.confidence);
     return `
     <div class="tile" data-photo="${d.photo}">
@@ -84,6 +87,26 @@ function renderGallery() {
   `;
   }).join('');
 
+  // Load-more button
+  let btn = document.getElementById('load-more-btn');
+  if (showing.length < list.length) {
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'load-more-btn';
+      btn.className = 'chip';
+      btn.style.cssText = 'display:block;margin:1.5rem auto;padding:0.7rem 2rem;font-size:0.95rem;min-height:44px;';
+      btn.addEventListener('click', () => {
+        visibleCount += BATCH_SIZE;
+        renderGallery();
+      });
+      grid.parentNode.appendChild(btn);
+    }
+    btn.textContent = `Load more (${list.length - showing.length} remaining)`;
+    btn.style.display = 'block';
+  } else if (btn) {
+    btn.style.display = 'none';
+  }
+
   grid.querySelectorAll('.tile').forEach(tile => {
     tile.addEventListener('click', () => openModal(tile.dataset.photo));
   });
@@ -92,6 +115,7 @@ function renderGallery() {
 function initControls() {
   document.getElementById('search-box').addEventListener('input', (e) => {
     activeQuery = e.target.value.trim().toLowerCase();
+    visibleCount = BATCH_SIZE;
     renderGallery();
   });
   document.querySelectorAll('#zone-filters .chip').forEach(chip => {
@@ -99,6 +123,7 @@ function initControls() {
       document.querySelectorAll('#zone-filters .chip').forEach(c => c.classList.remove('active'));
       chip.classList.add('active');
       activeZone = chip.dataset.zone;
+      visibleCount = BATCH_SIZE;
       renderGallery();
     });
   });
@@ -107,6 +132,7 @@ function initControls() {
       document.querySelectorAll('#conf-filters .chip').forEach(c => c.classList.remove('active'));
       chip.classList.add('active');
       activeConf = chip.dataset.conf;
+      visibleCount = BATCH_SIZE;
       renderGallery();
     });
   });

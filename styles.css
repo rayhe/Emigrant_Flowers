@@ -290,6 +290,46 @@ a { color: var(--forest-700); }
 .route-card dt:first-child { margin-top: 0; }
 .route-card dd { margin: 0.1rem 0 0; font-weight: 600; color: var(--forest-900); }
 
+/* ---------- Mobile refinements ---------- */
+@media (max-width: 600px) {
+  .site-header { padding: 2.8rem 1rem 2rem; }
+  .site-header h1 { font-size: 1.8rem; }
+  .lede { font-size: 0.95rem; }
+  .stat .num { font-size: 1.3rem; }
+  .stat-row { gap: 1rem; }
+  .site-nav { gap: 1.2rem; }
+  .site-nav a { font-size: 0.88rem; }
+
+  .section { padding: 2.4rem 1rem; }
+  .section h2 { font-size: 1.45rem; }
+  .section-sub { font-size: 0.92rem; }
+
+  .controls { gap: 0.6rem; }
+  #search-box { flex: 1 1 100%; font-size: 1rem; padding: 0.8rem 1rem; }
+  .filter-group { gap: 0.35rem; }
+  .chip { padding: 0.55rem 0.85rem; font-size: 0.82rem; min-height: 44px; display: inline-flex; align-items: center; }
+  .controls-label { width: 100%; }
+
+  #leaflet-map { height: 340px; }
+  .map-legend { gap: 0.6rem; font-size: 0.78rem; flex-direction: column; }
+
+  .about-grid { gap: 1.6rem; }
+  .route-card { padding: 1.2rem; }
+
+  .modal { border-radius: 12px; max-height: 95vh; }
+  .modal-body { padding: 1.4rem 1.2rem; }
+  #modal-common { font-size: 1.25rem; }
+  .modal-meta { font-size: 0.82rem; }
+  .learn-more { width: 100%; justify-content: center; }
+
+  /* Kill hover effects on touch — they stick */
+  .tile:hover { transform: none; box-shadow: var(--shadow); }
+}
+
+/* Ensure smooth scroll for anchor nav */
+html { scroll-behavior: smooth; }
+section[id] { scroll-margin-top: 1rem; }
+
 /* ---------- Footer ---------- */
 .site-footer {
   text-align: center;
